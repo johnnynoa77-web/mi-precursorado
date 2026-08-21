@@ -1,0 +1,72 @@
+<!doctype html><html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1769e0"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
+<title>Mi Precursorado</title>
+<style>
+:root{--bg:#f3f6fa;--card:#fff;--text:#17202a;--muted:#667085;--accent:#1769e0;--soft:#eef4ff;--line:#e4e8ee;--danger:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--text)}
+header{background:linear-gradient(135deg,#1769e0,#4d8cf5);color:#fff;padding:30px 18px 24px;border-radius:0 0 26px 26px}header h1{margin:0;font-size:29px}header p{margin:4px 0 0;opacity:.92}
+main{max-width:720px;margin:auto;padding:15px}.card{background:var(--card);border-radius:19px;padding:17px;margin-bottom:14px;box-shadow:0 3px 15px #0000000a}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.stat{background:#f8fafc;border-radius:15px;padding:13px}.label{font-size:12px;color:var(--muted)}.stat b{display:block;font-size:22px;margin-top:4px}
+.progress{height:11px;background:#e7edf5;border-radius:99px;overflow:hidden;margin:13px 0 9px}.bar{height:100%;background:var(--accent);width:0;transition:.3s}
+h2{font-size:18px;margin:0 0 13px}.muted{font-size:13px;color:var(--muted)}.row{display:flex;gap:9px}.row>*{flex:1}
+input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:16px}
+button{border:0;border-radius:13px;padding:12px 14px;font-size:16px;font-weight:650}.primary{background:var(--accent);color:#fff;width:100%}.secondary{background:var(--soft);color:#1558b5}.danger{background:#fff0ef;color:var(--danger)}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1}.tabs .active{background:var(--accent);color:#fff}
+.activity{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.activity:last-child{border-bottom:0}.activity strong{display:block}.activity small{color:var(--muted)}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.dow{text-align:center;color:var(--muted);font-size:11px;padding:3px}.day{min-height:42px;border:1px solid var(--line);border-radius:9px;background:#fff;padding:5px;font-size:12px}.day.has{background:var(--soft);border-color:#cfe0ff}.day .mins{display:block;font-weight:700;color:var(--accent);font-size:11px;margin-top:3px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:5px 0 28px}
+</style></head><body>
+<header><h1>Mi Precursorado</h1><p>Mi registro personal de horas</p></header><main>
+<section class="card"><div class="grid">
+<div class="stat"><span class="label">Este mes</span><b id="monthTotal">0 h 00 min</b></div>
+<div class="stat"><span class="label">Objetivo mensual</span><b id="monthGoal">50 h 00 min</b></div>
+<div class="stat"><span class="label">Este año</span><b id="yearTotal">0 h 00 min</b></div>
+<div class="stat"><span class="label">Objetivo anual</span><b id="yearGoal">600 h 00 min</b></div></div>
+<div class="progress"><div class="bar" id="bar"></div></div><div class="muted" id="status"></div></section>
+
+<section class="card"><h2>➕ Registrar actividad</h2>
+<div class="row"><input id="date" type="date"><input id="minutes" inputmode="text" placeholder="1:20 o 80 min"></div><div style="height:9px"></div>
+<div class="row"><select id="type"><option>Predicación</option><option>Reunión</option><option>Asignación</option><option>Otra actividad</option></select><input id="note" placeholder="Nota (opcional)"></div>
+<div style="height:10px"></div><button class="primary" id="saveBtn">Guardar</button>
+<p class="muted">Escribe <b>1:20</b>, <b>80</b> o <b>1h 20m</b>.</p></section>
+
+<section class="card"><h2>📅 Calendario</h2><div id="calendar"></div></section>
+
+<section class="card"><h2>🎯 Objetivos</h2><div class="row">
+<div><span class="label">Horas mensuales</span><input id="goalMonth" type="number" min="0" step="1"></div>
+<div><span class="label">Horas anuales</span><input id="goalYear" type="number" min="0" step="1"></div></div>
+<div style="height:10px"></div><button class="secondary" id="goalsBtn">Guardar objetivos</button></section>
+
+<section class="card"><h2>📖 Registro</h2><div id="list"></div></section>
+<section class="card"><h2>💾 Copia de seguridad</h2><div class="row"><button class="secondary" id="exportBtn">Exportar datos</button><button class="secondary" id="importBtn">Importar</button></div>
+<input id="file" type="file" accept="application/json" style="display:none"><p class="muted">Los registros se guardan localmente en este dispositivo. Haz una copia de vez en cuando.</p></section>
+<footer>Mi Precursorado · versión 2.0</footer></main>
+<script>
+const KEY="miPrecursorado_v2";let state=JSON.parse(localStorage.getItem(KEY)||"null")||{activities:[],monthGoal:50,yearGoal:600};
+let viewYear=new Date().getFullYear(),viewMonth=new Date().getMonth();const $=id=>document.getElementById(id);
+const today=()=>{let d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+$("date").value=today();$("goalMonth").value=state.monthGoal;$("goalYear").value=state.yearGoal;
+function persist(){localStorage.setItem(KEY,JSON.stringify(state));render()}
+function parseMinutes(v){v=v.trim().toLowerCase().replace(",",".");if(!v)return 0;if(v.includes(":")){let p=v.split(":");return Math.round(Number(p[0])*60+Number(p[1]||0))}
+let h=v.match(/(\d+(?:\.\d+)?)\s*h/),m=v.match(/(\d+(?:\.\d+)?)\s*m/);if(h||m)return Math.round((h?Number(h[1])*60:0)+(m?Number(m[1]):0));let n=parseFloat(v);return isNaN(n)?0:Math.round(n*60)}
+function fmt(x){x=Math.max(0,Math.round(x));return Math.floor(x/60)+" h "+String(x%60).padStart(2,"0")+" min"}
+function sum(f){return state.activities.filter(f).reduce((s,a)=>s+a.minutes,0)}
+function add(){let mins=parseMinutes($("minutes").value),date=$("date").value||today();if(!mins){alert("Escribe el tiempo, por ejemplo 1:20 o 80 min.");return}
+state.activities.push({id:Date.now(),date,minutes:mins,type:$("type").value,note:$("note").value.trim()});$("minutes").value="";$("note").value="";persist()}
+function remove(id){state.activities=state.activities.filter(a=>a.id!==id);persist()}
+function saveGoals(){state.monthGoal=Number($("goalMonth").value)||0;state.yearGoal=Number($("goalYear").value)||0;persist()}
+function render(){let n=new Date(),ym=n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0"),y=String(n.getFullYear());
+let mt=sum(a=>a.date.startsWith(ym)),yt=sum(a=>a.date.startsWith(y));$("monthTotal").textContent=fmt(mt);$("yearTotal").textContent=fmt(yt);$("monthGoal").textContent=fmt(state.monthGoal*60);$("yearGoal").textContent=fmt(state.yearGoal*60);
+$("bar").style.width=(state.monthGoal?Math.min(100,mt/(state.monthGoal*60)*100):0)+"%";let rem=Math.max(0,state.monthGoal*60-mt),last=new Date(n.getFullYear(),n.getMonth()+1,0).getDate(),left=Math.max(0,last-n.getDate());
+$("status").textContent=rem===0?"🎉 Objetivo mensual alcanzado. ¡Enhorabuena!":"Te quedan "+fmt(rem)+" este mes"+(left?" · unos "+fmt(Math.ceil(rem/left))+" por día restante":"")+".";renderCalendar();renderList()}
+function renderCalendar(){let first=new Date(viewYear,viewMonth,1),days=new Date(viewYear,viewMonth+1,0).getDate(),start=(first.getDay()+6)%7,key=viewYear+"-"+String(viewMonth+1).padStart(2,"0");
+let s='<div class="row" style="align-items:center;margin-bottom:10px"><button class="secondary" onclick="prevMonth()">‹</button><strong style="text-align:center">'+first.toLocaleDateString("es-ES",{month:"long",year:"numeric"})+'</strong><button class="secondary" onclick="nextMonth()">›</button></div><div class="calendar">';["L","M","X","J","V","S","D"].forEach(x=>s+='<div class="dow">'+x+"</div>");
+for(let i=0;i<start;i++)s+="<div></div>";for(let d=1;d<=days;d++){let date=key+"-"+String(d).padStart(2,"0"),m=sum(a=>a.date===date);s+='<div class="day '+(m?"has":"")+'"><b>'+d+"</b>"+(m?'<span class="mins">'+fmt(m)+"</span>":"")+"</div>"}$("calendar").innerHTML=s+"</div>"}
+function prevMonth(){viewMonth--;if(viewMonth<0){viewMonth=11;viewYear--}renderCalendar()}function nextMonth(){viewMonth++;if(viewMonth>11){viewMonth=0;viewYear++}renderCalendar()}
+function esc(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
+function renderList(){let arr=[...state.activities].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);$("list").innerHTML=arr.length?arr.map(a=>'<div class="activity"><div><strong>'+a.type+" · "+fmt(a.minutes)+'</strong><small>'+new Date(a.date+"T12:00:00").toLocaleDateString("es-ES")+(a.note?" · "+esc(a.note):"")+'</small></div><button class="danger" style="padding:8px 10px;font-size:13px" onclick="remove('+a.id+')">Eliminar</button></div>').join(""):"<div style='text-align:center;color:#667085;padding:15px'>Todavía no hay actividades registradas.</div>"}
+$("saveBtn").onclick=add;$("goalsBtn").onclick=saveGoals;$("exportBtn").onclick=()=>{let b=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download="mi-precursorado-copia.json";a.click();URL.revokeObjectURL(u)};
+$("importBtn").onclick=()=>$("file").click();$("file").onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.activities)throw 0;state=x;persist();alert("Copia restaurada correctamente.")}catch{alert("No parece una copia válida.")}};r.readAsText(f)};render();
+if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+</script></body></html>
